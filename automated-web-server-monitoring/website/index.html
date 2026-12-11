@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const saved = localStorage.getItem("color-scheme");
+      if (saved === "light" || saved === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch (_) {}
+  </script>
+  <title>DevOps Web Server Configuration and Monitoring</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="container header-inner">
+      <div class="header-text">
+        <h1>DevOps Web Server Configuration &amp; Monitoring</h1>
+        <p class="subtitle">Automated Cloud Infrastructure Deployment, NRPE Monitoring &amp; Self-Healing System</p>
+        <div class="meta-badge">
+          <span><strong>Student:</strong> Amar Sahani</span>
+          <span class="sep" aria-hidden="true">|</span>
+          <span><strong>Reg. No.:</strong> 12326743</span>
+          <span class="sep" aria-hidden="true">|</span>
+          <span><strong>Roll No.:</strong> 67</span>
+          <span class="sep" aria-hidden="true">|</span>
+          <span><strong>Course:</strong> INT333</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="theme-toggle" class="btn-theme" type="button" aria-label="Toggle color theme">
+          <span class="theme-icon-light" aria-hidden="true">&#9728;&#65039;</span>
+          <span class="theme-icon-dark" aria-hidden="true">&#127769;</span>
+          <span id="theme-label">Theme: Auto</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Overview Banner -->
+    <section id="overview-card" class="card status-card status-unknown" aria-live="polite">
+      <div class="overview-top">
+        <div class="status-indicator">
+          <span id="overall-dot" class="pulse-dot dot-unknown" aria-hidden="true"></span>
+          <h2 id="overall-title">System Status: Loading...</h2>
+        </div>
+        <div class="refresh-controls">
+          <span id="last-updated" class="muted">Last updated: --</span>
+          <span id="countdown-pill" class="countdown-pill" title="Time until next automatic poll">Next: 30s</span>
+          <button id="pause-btn" class="btn-secondary" type="button" aria-pressed="false">Pause</button>
+          <button id="refresh-btn" class="btn-refresh" type="button">Refresh</button>
+        </div>
+      </div>
+      <div id="stale-banner" class="alert-banner hidden" role="alert"></div>
+      <p class="overview-desc">
+        Served by <strong>Nginx</strong> on AWS EC2, enforced by <strong>Puppet</strong>, deployed by <strong>Ansible</strong>, and remotely monitored via <strong>Nagios Core + NRPE</strong>.
+        <em>Note: Nagios Core on the independent Control Node is the authoritative monitor for complete server outages.</em>
+      </p>
+      <div class="quick-pills">
+        <div class="q-pill"><span>Host</span><strong id="ov-host">UNKNOWN</strong></div>
+        <div class="q-pill"><span>Nginx</span><strong id="ov-nginx">UNKNOWN</strong></div>
+        <div class="q-pill"><span>NRPE</span><strong id="ov-nrpe">UNKNOWN</strong></div>
+        <div class="q-pill"><span>Puppet</span><strong id="ov-puppet">UNKNOWN</strong></div>
+        <div class="q-pill"><span>HTTP Latency</span><strong id="ov-latency">-- ms</strong></div>
+      </div>
+    </section>
+
+    <!-- Resource Monitoring -->
+    <section class="card" aria-labelledby="resources-heading">
+      <div class="section-head">
+        <h2 id="resources-heading">Resource Monitoring (via NRPE)</h2>
+        <span class="muted">Live 20-sample trend sparklines</span>
+      </div>
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <div class="metric-header">
+            <span>CPU Utilization</span>
+            <span id="cpu-badge" class="badge badge-unknown">UNKNOWN</span>
+          </div>
+          <div class="metric-value-row">
+            <strong id="cpu-pct" class="metric-big">--%</strong>
+            <svg id="cpu-spark" class="sparkline" viewBox="0 0 120 28" aria-hidden="true"></svg>
+          </div>
+          <div class="progress-track" role="progressbar" aria-label="CPU utilization" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="cpu-progress">
+            <div id="cpu-bar" class="progress-fill" style="width: 0%"></div>
+          </div>
+          <div id="cpu-detail" class="metric-detail">Waiting for NRPE data...</div>
+        </div>
+
+        <div class="metric-box">
+          <div class="metric-header">
+            <span>Memory Utilization</span>
+            <span id="mem-badge" class="badge badge-unknown">UNKNOWN</span>
+          </div>
+          <div class="metric-value-row">
+            <strong id="mem-pct" class="metric-big">--%</strong>
+            <svg id="mem-spark" class="sparkline" viewBox="0 0 120 28" aria-hidden="true"></svg>
+          </div>
+          <div class="progress-track" role="progressbar" aria-label="Memory utilization" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="mem-progress">
+            <div id="mem-bar" class="progress-fill" style="width: 0%"></div>
+          </div>
+          <div id="mem-detail" class="metric-detail">Waiting for NRPE data...</div>
+        </div>
+
+        <div class="metric-box">
+          <div class="metric-header">
+            <span>Disk Utilization (/)</span>
+            <span id="disk-badge" class="badge badge-unknown">UNKNOWN</span>
+          </div>
+          <div class="metric-value-row">
+            <strong id="disk-pct" class="metric-big">--%</strong>
+            <svg id="disk-spark" class="sparkline" viewBox="0 0 120 28" aria-hidden="true"></svg>
+          </div>
+          <div class="progress-track" role="progressbar" aria-label="Disk utilization" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="disk-progress">
+            <div id="disk-bar" class="progress-fill" style="width: 0%"></div>
+          </div>
+          <div id="disk-detail" class="metric-detail">Waiting for NRPE data...</div>
+        </div>
+
+        <div class="metric-box">
+          <div class="metric-header">
+            <span>Server Uptime</span>
+            <span class="badge badge-info">UPTIME</span>
+          </div>
+          <div id="uptime-detail" class="uptime-value">Unavailable</div>
+          <div class="metric-detail uptime-sub">Source: Nagios NRPE <code>check_uptime</code></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Service Monitoring -->
+    <section class="card" aria-labelledby="services-heading">
+      <h2 id="services-heading">Service Monitoring</h2>
+      <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="services-heading">
+        <table class="status-table services-table">
+          <caption class="sr-only">Managed web server Nagios service checks and current status</caption>
+          <thead>
+            <tr>
+              <th scope="col">Service / Check</th>
+              <th scope="col">Status</th>
+              <th scope="col">Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">HTTP Availability &amp; Response Time</th>
+              <td><span id="svc-http-badge" class="badge badge-unknown">UNKNOWN</span></td>
+              <td id="svc-http-detail">Unavailable</td>
+            </tr>
+            <tr>
+              <th scope="row">Nginx Service Status (NRPE)</th>
+              <td><span id="svc-nginx-badge" class="badge badge-unknown">UNKNOWN</span></td>
+              <td id="svc-nginx-detail">Unavailable</td>
+            </tr>
+            <tr>
+              <th scope="row">NRPE Agent Connectivity (Port 5666)</th>
+              <td><span id="svc-nrpe-badge" class="badge badge-unknown">UNKNOWN</span></td>
+              <td id="svc-nrpe-detail">Unavailable</td>
+            </tr>
+            <tr>
+              <th scope="row">SSH Connectivity (Port 22)</th>
+              <td><span id="svc-ssh-badge" class="badge badge-unknown">UNKNOWN</span></td>
+              <td id="svc-ssh-detail">Unavailable</td>
+            </tr>
+            <tr>
+              <th scope="row">Puppet Execution Freshness</th>
+              <td><span id="svc-puppet-badge" class="badge badge-unknown">UNKNOWN</span></td>
+              <td id="svc-puppet-detail">Unavailable</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Automation & Self-Healing -->
+    <section class="card" aria-labelledby="healing-heading">
+      <h2 id="healing-heading">Automation &amp; Self-Healing Metrics</h2>
+      <div class="heal-stats">
+        <div class="stat-tile">
+          <span class="stat-label">Recovery Attempts</span>
+          <strong id="rec-attempts">--</strong>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-label">Success Rate</span>
+          <strong id="rec-rate">Insufficient Data</strong>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-label">Mean Time to Restore (MTTR)</span>
+          <strong id="rec-mttr">Insufficient Data</strong>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-label">Last Recovery Outcome</span>
+          <strong id="rec-last">None recorded</strong>
+        </div>
+      </div>
+
+      <h3 id="history-heading" class="sub-heading">Recent Recovery History</h3>
+      <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="history-heading">
+        <table class="status-table history-table">
+          <caption class="sr-only">Recent Nagios event-handler self-healing attempts</caption>
+          <thead>
+            <tr>
+              <th scope="col">Timestamp (UTC)</th>
+              <th scope="col">Outcome</th>
+              <th scope="col">Duration</th>
+              <th scope="col">Details</th>
+            </tr>
+          </thead>
+          <tbody id="recovery-history-body">
+            <tr><td colspan="4" class="muted">No recovery events recorded yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Project Information & Architecture -->
+    <section class="card" aria-labelledby="arch-heading">
+      <h2 id="arch-heading">DevOps Toolchain &amp; Two-Node Architecture</h2>
+      <div class="toolchain-grid">
+        <div class="tool-box">
+          <div class="tool-name">Terraform</div>
+          <div class="tool-role">Infrastructure as Code</div>
+          <p>Provisions the Ubuntu Managed Web Server in AWS EC2, restricts SSH &amp; NRPE (5666) security groups, and generates Ansible inventory.</p>
+        </div>
+        <div class="tool-box">
+          <div class="tool-name">Ansible</div>
+          <div class="tool-role">Automation &amp; Delivery</div>
+          <p>Configures both the Control/Monitoring Server and Managed Web Server idempotently over SSH.</p>
+        </div>
+        <div class="tool-box">
+          <div class="tool-name">Puppet</div>
+          <div class="tool-role">Desired State Engine</div>
+          <p>Enforces Nginx package, configuration, and running state periodically via a systemd timer and corrects configuration drift.</p>
+        </div>
+        <div class="tool-box">
+          <div class="tool-name">Nagios Core + NRPE</div>
+          <div class="tool-role">Remote Monitoring &amp; Healing</div>
+          <p>Monitors HTTP, SSH, CPU, Memory, Disk, Nginx, Uptime, and Puppet freshness remotely over NRPE (5666) and triggers Puppet self-healing on HARD CRITICAL.</p>
+        </div>
+      </div>
+
+      <div class="heal-box">
+        <h3>Self-Healing Loop (Failure &amp; Recovery)</h3>
+        <div class="heal-track">
+          <span class="heal-pill heal-down">Nginx Stops</span>
+          <span class="heal-sep" aria-hidden="true">&#8594;</span>
+          <span class="heal-pill heal-alert">Nagios HARD CRITICAL</span>
+          <span class="heal-sep" aria-hidden="true">&#8594;</span>
+          <span class="heal-pill heal-fix">Restricted SSH Runs Puppet</span>
+          <span class="heal-sep" aria-hidden="true">&#8594;</span>
+          <span class="heal-pill heal-ok">HTTP 200 Verified (OK)</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p>&copy; 2026 Amar Sahani (Reg. No. 12326743, Roll No. 67) | INT333 DevOps Project.</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

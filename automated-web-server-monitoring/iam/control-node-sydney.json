@@ -1,0 +1,108 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadDeploymentStateInSydney",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:DescribeAvailabilityZones",
+        "ec2:DescribeImages",
+        "ec2:DescribeInstanceAttribute",
+        "ec2:DescribeInstanceCreditSpecifications",
+        "ec2:DescribeInstances",
+        "ec2:DescribeInstanceStatus",
+        "ec2:DescribeInstanceTypes",
+        "ec2:DescribeKeyPairs",
+        "ec2:DescribeNetworkInterfaces",
+        "ec2:DescribeSecurityGroupRules",
+        "ec2:DescribeSecurityGroups",
+        "ec2:DescribeSubnets",
+        "ec2:DescribeTags",
+        "ec2:DescribeVolumes",
+        "ec2:DescribeVpcs"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": { "aws:RequestedRegion": "ap-southeast-2" }
+      }
+    },
+    {
+      "Sid": "CreateTaggedWebServer",
+      "Effect": "Allow",
+      "Action": "ec2:RunInstances",
+      "Resource": "arn:aws:ec2:ap-southeast-2:*:instance/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/Project": "Automated-Web-Server-Monitoring",
+          "ec2:InstanceType": ["t2.micro", "t3.micro", "t3.small"]
+        }
+      }
+    },
+    {
+      "Sid": "UseResourcesForWebServerLaunch",
+      "Effect": "Allow",
+      "Action": "ec2:RunInstances",
+      "Resource": [
+        "arn:aws:ec2:ap-southeast-2::image/ami-*",
+        "arn:aws:ec2:ap-southeast-2:*:subnet/*",
+        "arn:aws:ec2:ap-southeast-2:*:network-interface/*",
+        "arn:aws:ec2:ap-southeast-2:*:volume/*",
+        "arn:aws:ec2:ap-southeast-2:*:security-group/*",
+        "arn:aws:ec2:ap-southeast-2:*:key-pair/*"
+      ]
+    },
+    {
+      "Sid": "CreateTaggedSecurityGroupAndKeyPair",
+      "Effect": "Allow",
+      "Action": ["ec2:CreateSecurityGroup", "ec2:ImportKeyPair"],
+      "Resource": [
+        "arn:aws:ec2:ap-southeast-2:*:security-group/*",
+        "arn:aws:ec2:ap-southeast-2:*:key-pair/*"
+      ],
+      "Condition": {
+        "StringEquals": { "aws:RequestTag/Project": "Automated-Web-Server-Monitoring" }
+      }
+    },
+    {
+      "Sid": "UseVpcForSecurityGroup",
+      "Effect": "Allow",
+      "Action": "ec2:CreateSecurityGroup",
+      "Resource": "arn:aws:ec2:ap-southeast-2:*:vpc/*"
+    },
+    {
+      "Sid": "TagDuringCreation",
+      "Effect": "Allow",
+      "Action": "ec2:CreateTags",
+      "Resource": [
+        "arn:aws:ec2:ap-southeast-2:*:instance/*",
+        "arn:aws:ec2:ap-southeast-2:*:volume/*",
+        "arn:aws:ec2:ap-southeast-2:*:security-group/*",
+        "arn:aws:ec2:ap-southeast-2:*:key-pair/*"
+      ],
+      "Condition": {
+        "StringEquals": { "ec2:CreateAction": ["RunInstances", "CreateSecurityGroup", "ImportKeyPair"] }
+      }
+    },
+    {
+      "Sid": "ManageProjectFirewallRulesAndCleanup",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:AuthorizeSecurityGroupIngress",
+        "ec2:AuthorizeSecurityGroupEgress",
+        "ec2:RevokeSecurityGroupIngress",
+        "ec2:RevokeSecurityGroupEgress",
+        "ec2:DeleteSecurityGroup",
+        "ec2:DeleteKeyPair",
+        "ec2:TerminateInstances"
+      ],
+      "Resource": [
+        "arn:aws:ec2:ap-southeast-2:*:security-group/*",
+        "arn:aws:ec2:ap-southeast-2:*:key-pair/*",
+        "arn:aws:ec2:ap-southeast-2:*:instance/*"
+      ],
+      "Condition": {
+        "StringEquals": { "ec2:ResourceTag/Project": "Automated-Web-Server-Monitoring" }
+      }
+    }
+  ]
+}

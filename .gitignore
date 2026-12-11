@@ -1,0 +1,50 @@
+# ==============================================================================
+# Git Ignore: Runtime & Generated Artifacts
+# ==============================================================================
+
+# Credentials & environment
+.env
+*.env
+*.pem
+*.key
+*_accessKeys.csv
+id_rsa
+id_rsa.pub
+nagios_heal_key*
+.nagios_admin_pass
+*.tfvars
+!*.tfvars.example
+
+# Generated Runtime Files (created during terraform apply / deploy.sh)
+**/ansible/inventory.ini
+automated-web-server-monitoring/id_rsa
+automated-web-server-monitoring/known_hosts
+automated-web-server-monitoring/website/status.json
+evidence/*.log
+evidence/*.tmp
+automated-web-server-monitoring/evidence/*.log
+automated-web-server-monitoring/evidence/*.tmp
+
+# Terraform runtime & state
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Ansible runtime
+*.retry
+.ansible/
+
+# OS / Editor temporary files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

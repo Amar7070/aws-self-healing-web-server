@@ -1,0 +1,9 @@
+[Unit]
+Description=Puppet Desired State Enforcement for Nginx
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/puppet-enforce.sh
+StandardOutput=journal
+StandardError=journal

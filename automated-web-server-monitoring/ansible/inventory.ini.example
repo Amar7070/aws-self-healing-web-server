@@ -1,0 +1,6 @@
+[monitoring]
+control-node ansible_connection=local
+
+[webservers]
+# Replace TARGET_PUBLIC_IP with the output from terraform
+target-node ansible_host=TARGET_PUBLIC_IP ansible_private_ip=TARGET_PRIVATE_IP ansible_user=ubuntu ansible_ssh_private_key_file=../id_rsa

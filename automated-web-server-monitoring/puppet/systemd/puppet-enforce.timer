@@ -1,0 +1,10 @@
+[Unit]
+Description=Run Puppet Desired State Enforcement every 5 minutes
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=5min
+Unit=puppet-enforce.service
+
+[Install]
+WantedBy=timers.target
