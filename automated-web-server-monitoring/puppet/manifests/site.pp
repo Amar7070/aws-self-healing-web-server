@@ -25,7 +25,7 @@ node default {
     owner   => 'root',
     group   => 'root',
     mode    => '0644',
-    content => "# Managed by Puppet - Do not edit manually (changes will be reverted)\nserver {\n    listen 80 default_server;\n    listen [::]:80 default_server;\n\n    root /var/www/html;\n    index index.html;\n\n    server_name _;\n\n    location / {\n        try_files \$uri \$uri/ =404;\n    }\n\n    location = /status.json {\n        add_header Cache-Control \"no-store, no-cache, must-revalidate\";\n        try_files \$uri =404;\n    }\n}\n",
+    content => "# Managed by Puppet - Do not edit manually (changes will be reverted)\nserver {\n    listen 80 default_server;\n    listen [::]:80 default_server;\n\n    root /var/www/html;\n    index index.html;\n\n    server_name _;\n\n    location / {\n        add_header Cache-Control \"no-cache\";\n        try_files \$uri \$uri/ =404;\n    }\n\n    location = /status.json {\n        add_header Cache-Control \"no-store, no-cache, must-revalidate\";\n        try_files \$uri =404;\n    }\n}\n",
     require => Package['nginx'],
     notify  => Exec['validate_nginx_config'],
   }
