@@ -103,14 +103,22 @@ function renderResources(resources) {
     byId(id + "-detail").textContent = resources[field + "_detail"] || description;
   }
   const uptime = resources.uptime || "";
-  const match = uptime.match(/\buptime=(\d+)s/);
   const detail = byId("uptime-detail");
-  byId("uptime-value").textContent = match ? formatUptime(Number(match[1])) : "—";
+  byId("uptime-value").textContent = formatUptime(uptime);
   detail.textContent = uptime.split("|")[0].replace(/^OK\s*-\s*System\s+/i, "").trim() || "Time since last boot";
   detail.title = uptime;
 }
 
-function formatUptime(seconds) {
+function formatUptime(output) {
+  const match = output.match(/\b(?:uptime=|up\s+)(\d+)s\b/i);
+  if (!match) {
+    // Nagios usually publishes the readable plugin output without performance data.
+    const units = { year: "y", month: "mo", week: "w", day: "d", hour: "h", minute: "m", second: "s" };
+    const duration = output.toLowerCase().split(/\bup\s+/)[1] || "";
+    const parts = duration.matchAll(/(\d+)\s+(year|month|week|day|hour|minute|second)s?\b/g);
+    return Array.from(parts, ([, value, unit]) => value + units[unit]).slice(0, 2).join(" ") || "—";
+  }
+  const seconds = Number(match[1]);
   const days = Math.floor(seconds / 86400);
   const hours = Math.floor(seconds / 3600) % 24;
   const minutes = Math.floor(seconds / 60) % 60;
