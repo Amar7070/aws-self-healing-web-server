@@ -5,7 +5,6 @@ web_user: www-data
 web_group: www-data
 local_website_src: ../website
 nagios_port: 8080
-nrpe_port: 5666
 nagios_admin_user: nagiosadmin
 puppet_manifest_dest: /etc/puppet/code/environments/production/manifests/site.pp
 heal_key_path: /etc/nagios4/keys/nagios_heal_key

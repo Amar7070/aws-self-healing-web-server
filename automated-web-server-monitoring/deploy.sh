@@ -37,7 +37,7 @@ log " Starting DevOps Automated Deployment"
 log "=========================================================="
 
 # 1. Prerequisites check
-for cmd in terraform ansible-playbook aws ssh ssh-keyscan curl; do
+for cmd in terraform ansible-playbook ansible-inventory aws ssh curl python3; do
     if ! command -v "$cmd" >/dev/null 2>&1; then
         log "[ERROR] Required command not found: $cmd"
         exit 1
@@ -63,6 +63,7 @@ if [ "${#NAGIOS_ADMIN_PASS}" -lt 8 ]; then
 fi
 
 # 4. Terraform Provisioning
+CTRL_PUB=$(curl -4 -fsS --max-time 5 https://checkip.amazonaws.com) || CTRL_PUB=""
 TF_START=$(date +%s)
 if [ "$SKIP_TF" = false ]; then
     cd "$TF_DIR"
@@ -71,14 +72,15 @@ if [ "$SKIP_TF" = false ]; then
     terraform init -input=false
     terraform validate
 
-    # Auto-detect Control Node IP for restricted SSH/NRPE if no tfvars exists
+    # Without a settings file, restrict SSH and NRPE to this control node.
     TF_VAR_ARGS=()
     if [ ! -f "${TF_DIR}/terraform.tfvars" ]; then
-        CTRL_IP=$(curl -s --max-time 5 https://checkip.amazonaws.com || true)
-        if [ -n "$CTRL_IP" ]; then
-            log "[+] Restricting SSH (22) & NRPE (5666) to Control Node IP: ${CTRL_IP}/32"
-            TF_VAR_ARGS+=(-var "allowed_ssh_cidr=${CTRL_IP}/32" -var "control_node_cidr=${CTRL_IP}/32")
+        if [[ ! "$CTRL_PUB" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; then
+            log "[ERROR] Could not detect the control node IPv4 address. Set both CIDRs in terraform/terraform.tfvars and retry."
+            exit 1
         fi
+        log "[+] Restricting SSH (22) and NRPE (5666) to ${CTRL_PUB}/32"
+        TF_VAR_ARGS=(-var "allowed_ssh_cidr=${CTRL_PUB}/32" -var "control_node_cidr=${CTRL_PUB}/32")
     fi
 
     log "[+] Generating Terraform plan..."
@@ -154,15 +156,11 @@ for TARGET_IP in "${TARGET_IPS[@]}"; do
     fi
 
     log "[+] Verifying NRPE checks from Control Node..."
-    /usr/lib/nagios/plugins/check_nrpe -H "$TARGET_IP" -t 10
-    /usr/lib/nagios/plugins/check_nrpe -H "$TARGET_IP" -c check_cpu_util
-    /usr/lib/nagios/plugins/check_nrpe -H "$TARGET_IP" -c check_mem_util
-    /usr/lib/nagios/plugins/check_nrpe -H "$TARGET_IP" -c check_disk_root
-    /usr/lib/nagios/plugins/check_nrpe -H "$TARGET_IP" -c check_nginx_service
-    /usr/lib/nagios/plugins/check_nrpe -H "$TARGET_IP" -c check_puppet_freshness
+    for check in check_cpu_util check_mem_util check_disk_root check_nginx_service check_puppet_freshness; do
+        /usr/lib/nagios/plugins/check_nrpe -H "$TARGET_IP" -c "$check"
+    done
 done
 
-CTRL_PUB=$(curl -s --max-time 5 https://checkip.amazonaws.com || echo "<CONTROL_NODE_IP>")
 TOTAL_END=$(date +%s)
 TOTAL_DURATION=$((TOTAL_END - TOTAL_START))
 
@@ -173,5 +171,5 @@ for TARGET_IP in "${TARGET_IPS[@]}"; do
     log "   Website URL:   http://${TARGET_IP}/"
     log "   NRPE Endpoint: ${TARGET_IP}:5666"
 done
-log "   Nagios UI URL: http://${CTRL_PUB}:8080/nagios/"
+log "   Nagios UI URL: http://${CTRL_PUB:-<CONTROL_NODE_IP>}:8080/nagios/"
 log "=========================================================="

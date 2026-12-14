@@ -72,7 +72,7 @@
 - name: Configure Managed Web Server
   hosts: webservers
   become: true
-  gather_facts: true
+  gather_facts: false
 
   vars:
     ctrl_pub_ip: "{{ hostvars['control-node']['control_node_public_ip'] | default('') }}"
@@ -97,7 +97,6 @@
         cache_valid_time: 3600
         pkg:
           - curl
-          - git
           - puppet
           - nagios-nrpe-server
           - monitoring-plugins-basic
@@ -120,7 +119,6 @@
         owner: root
         group: root
         mode: '0644'
-      register: puppet_manifest_copy
       tags: [puppet]
 
     - name: Validate Puppet manifest syntax before applying
@@ -163,7 +161,6 @@
 
     - name: Run Puppet enforcement to ensure Nginx package, config, and service
       command: /usr/local/sbin/puppet-enforce.sh {{ puppet_manifest_dest }}
-      register: puppet_run
       changed_when: false
       tags: [puppet]
 
@@ -273,7 +270,7 @@
 - name: Configure Nagios Core & NRPE Client on Control Node
   hosts: monitoring
   become: true
-  gather_facts: true
+  gather_facts: false
 
   handlers:
     - name: Reload systemd daemon
@@ -283,17 +280,6 @@
     - name: Restart Apache2
       service:
         name: apache2
-        state: restarted
-        enabled: true
-
-    - name: Validate and restart Nagios4
-      command: nagios4 -v /etc/nagios4/nagios.cfg
-      changed_when: false
-      notify: Restart Nagios4 service
-
-    - name: Restart Nagios4 service
-      service:
-        name: nagios4
         state: restarted
         enabled: true
 
@@ -340,7 +326,6 @@
         path: /etc/nagios4/nagios.cfg
         regexp: '^enable_event_handlers='
         line: 'enable_event_handlers=1'
-      notify: Validate and restart Nagios4
       tags: [nagios, healing]
 
     - name: Set Nagios event handler timeout to 60 seconds
@@ -348,7 +333,6 @@
         path: /etc/nagios4/nagios.cfg
         regexp: '^event_handler_timeout='
         line: 'event_handler_timeout=60'
-      notify: Validate and restart Nagios4
       tags: [nagios, healing]
 
     - name: Ensure Nagios eventhandlers directory exists
@@ -396,7 +380,6 @@
         owner: root
         group: root
         mode: '0644'
-      notify: Validate and restart Nagios4
       tags: [nagios, nrpe]
 
     - name: Configure Nagios web UI credentials (htpasswd)
@@ -494,21 +477,21 @@
       notify: Reload systemd daemon
       tags: [nagios, web]
 
-    - name: Flush handlers to start Apache2
+    - name: Apply pending systemd and Apache changes
       meta: flush_handlers
       tags: [nagios]
 
-    - name: Validate Nagios4 configuration before restart
+    - name: Validate the complete Nagios configuration before restarting
       command: nagios4 -v /etc/nagios4/nagios.cfg
       changed_when: false
-      tags: [nagios]
+      tags: [nagios, nrpe, healing]
 
-    - name: Restart Nagios4 service so web-server.cfg is loaded
+    - name: Restart Nagios4 to apply the validated configuration
       service:
         name: nagios4
         state: restarted
         enabled: true
-      tags: [nagios]
+      tags: [nagios, nrpe, healing]
 
     - name: Enable and start status.json sync timer
       systemd:

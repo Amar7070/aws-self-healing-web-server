@@ -1,12 +1,10 @@
-# Copy to terraform.tfvars and customize for your AWS Control Node IP.
-# Never commit terraform.tfvars with sensitive IPs or credentials if restricted.
+# Optional with ./deploy.sh. Copy to terraform.tfvars for custom settings.
+# Replace BOTH sample addresses below with the control node's public IPv4 and /32.
 
 aws_region        = "ap-southeast-2"
 instance_type     = "t3.micro"
 instance_name     = "devops-web-server"
 environment       = "academic-demo"
-# Restrict SSH and NRPE to your Control Node IP (e.g., "203.0.113.10/32")
-# deploy.sh automatically detects the Control Node's IP if not overridden.
 allowed_ssh_cidr  = "203.0.113.10/32"
 control_node_cidr = "203.0.113.10/32"
 key_pair_name     = "devops-web-server-key"
